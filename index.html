@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Controle</title>
+<style>
+  :root{--bg:#0d1117;--card:#161b22;--line:#232b36;--txt:#e6edf3;--dim:#8b949e;--ok:#2ea043;--no:#da3633;--azul:#1f6feb}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+       padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+  header{position:sticky;top:0;background:rgba(13,17,23,.92);backdrop-filter:blur(12px);border-bottom:1px solid var(--line);
+         padding:14px 16px;display:flex;align-items:center;justify-content:space-between;z-index:9}
+  h1{font-size:17px;margin:0;font-weight:600}
+  button{font:inherit;border:0;border-radius:10px;padding:10px 14px;background:var(--card);color:var(--txt);border:1px solid var(--line)}
+  button.primary{background:var(--azul);border-color:var(--azul);font-weight:600}
+  main{padding:16px;max-width:720px;margin:0 auto}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
+  .dev{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px;border:1px solid var(--line);
+       border-radius:14px;background:var(--card);margin-bottom:10px}
+  .dev.sel{border-color:var(--azul)}
+  .dim{color:var(--dim);font-size:13px}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}
+  .row:last-child{border-bottom:0}
+  .app{display:flex;align-items:center;gap:12px;min-width:0}
+  .app div{min-width:0}
+  .app b{display:block;font-weight:500;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .app span{font-size:11px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+  .sw{position:relative;width:52px;height:32px;flex:0 0 52px}
+  .sw input{opacity:0;width:0;height:0}
+  .sw span{position:absolute;inset:0;background:#30363d;border-radius:32px;transition:.2s}
+  .sw span:before{content:"";position:absolute;width:26px;height:26px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s}
+  .sw input:checked + span{background:var(--ok)}
+  .sw input:checked + span:before{transform:translateX(20px)}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .chip{font-size:13px;padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:#0f141a}
+  .chip.on{border-color:var(--no);color:#ffb3ae}
+  input[type=text],input[type=password]{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:#0f141a;color:var(--txt);font:inherit}
+  .bar{position:sticky;bottom:0;background:rgba(13,17,23,.95);backdrop-filter:blur(12px);border-top:1px solid var(--line);
+       padding:12px 16px calc(12px + env(safe-area-inset-bottom));display:flex;gap:10px}
+  .bar button{flex:1}
+  .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:90px;background:#1f6feb;color:#fff;padding:10px 16px;
+         border-radius:999px;font-size:14px;opacity:0;transition:.25s;pointer-events:none}
+  .toast.on{opacity:1}
+  a{color:#58a6ff}
+</style>
+</head>
+<body>
+<header>
+  <h1>Controle</h1>
+  <button id="btnSync">Atualizar</button>
+</header>
+
+<main>
+  <div id="setup" class="card" hidden>
+    <p class="dim" style="margin:0 0 10px">Conecte ao seu banco (Supabase).</p>
+    <input id="inUrl" type="text" placeholder="https://xxxx.supabase.co" style="margin-bottom:8px">
+    <input id="inKey" type="password" placeholder="anon key" style="margin-bottom:10px">
+    <button class="primary" id="btnSaveCfg" style="width:100%">Conectar</button>
+  </div>
+
+  <div id="devices"></div>
+
+  <div id="painel" hidden>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+        <b id="devNome">Aparelho</b>
+        <span class="dim" id="devVisto"></span>
+      </div>
+      <div class="chips" id="rapidos"></div>
+    </div>
+
+    <div class="card">
+      <div class="dim" style="margin-bottom:6px">Travas do aparelho</div>
+      <div class="row"><span>Bloquear restaurar padrão de fábrica</span>
+        <label class="sw"><input type="checkbox" id="lockReset"><span></span></label></div>
+      <div class="row"><span>Bloquear adicionar conta</span>
+        <label class="sw"><input type="checkbox" id="lockAcc"><span></span></label></div>
+      <div class="row"><span>Bloquear instalar app fora da loja</span>
+        <label class="sw"><input type="checkbox" id="lockInst"><span></span></label></div>
+      <div class="row"><span>Bloquear desinstalar apps</span>
+        <label class="sw"><input type="checkbox" id="lockUni"><span></span></label></div>
+    </div>
+
+    <div class="card">
+      <div class="dim" style="margin-bottom:4px">Apps — desligado = bloqueado</div>
+      <div id="apps"></div>
+    </div>
+  </div>
+</main>
+
+<div class="bar" id="bar" hidden>
+  <button class="primary" id="btnSave">Salvar e aplicar</button>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const cfg = () => ({ url: localStorage.getItem('sb_url') || '', key: localStorage.getItem('sb_key') || '' });
+let devices = [], atual = null, apps = [], blocked = new Set(), pol = {};
+
+const $ = id => document.getElementById(id);
+const toast = msg => { const t = $('toast'); t.textContent = msg; t.classList.add('on'); setTimeout(()=>t.classList.remove('on'), 2200); };
+
+function headers() {
+  const c = cfg();
+  return { apikey: c.key, Authorization: 'Bearer ' + c.key, 'Content-Type': 'application/json' };
+}
+
+async function api(path, opts = {}) {
+  const c = cfg();
+  const r = await fetch(c.url + '/rest/v1/' + path, { headers: headers(), ...opts });
+  if (!r.ok) throw new Error(await r.text());
+  const txt = await r.text();
+  return txt ? JSON.parse(txt) : null;
+}
+
+function tempo(iso) {
+  if (!iso) return 'nunca';
+  const min = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+  if (min < 2) return 'agora';
+  if (min < 60) return `há ${min} min`;
+  const h = Math.round(min / 60);
+  if (h < 24) return `há ${h} h`;
+  return `há ${Math.round(h/24)} d`;
+}
+
+async function carregarAparelhos() {
+  try {
+    devices = await api('kg_devices?select=*&order=last_seen.desc') || [];
+    renderAparelhos();
+  } catch (e) { toast('Erro ao carregar'); console.error(e); }
+}
+
+function renderAparelhos() {
+  const box = $('devices');
+  if (!devices.length) {
+    box.innerHTML = '<div class="card dim">Nenhum aparelho ainda. Instale o APK no celular e aguarde até 15 minutos.</div>';
+    return;
+  }
+  box.innerHTML = devices.map(d => `
+    <div class="dev ${atual?.id===d.id?'sel':''}" data-id="${d.id}">
+      <div style="min-width:0">
+        <b style="display:block;font-weight:600">${d.modelo||'Aparelho'}</b>
+        <span class="dim">visto ${tempo(d.last_seen)} · ${(d.apps||[]).length} apps</span>
+      </div>
+      <span class="dim">›</span>
+    </div>`).join('');
+  box.querySelectorAll('.dev').forEach(el => el.onclick = () => selecionar(el.dataset.id));
+}
+
+async function selecionar(id) {
+  atual = devices.find(d => d.id === id);
+  apps = atual?.apps || [];
+  try {
+    const rows = await api(`kg_policy?select=*&device_id=eq.${id}`);
+    pol = rows?.[0] || { device_id: id, blocked: [] };
+  } catch { pol = { device_id: id, blocked: [] }; }
+  blocked = new Set(pol.blocked || []);
+  $('painel').hidden = false;
+  $('bar').hidden = false;
+  $('devNome').textContent = atual?.modelo || 'Aparelho';
+  $('devVisto').textContent = 'visto ' + tempo(atual?.last_seen);
+  $('lockReset').checked = pol.lock_reset !== false;
+  $('lockAcc').checked = pol.lock_accounts !== false;
+  $('lockInst').checked = pol.lock_install !== false;
+  $('lockUni').checked = pol.lock_uninstall !== false;
+  renderRapidos();
+  renderApps();
+  renderAparelhos();
+  window.scrollTo({ top: 220, behavior: 'smooth' });
+}
+
+const RAPIDOS = [
+  ['YouTube','com.google.android.youtube'],
+  ['Chrome','com.android.chrome'],
+  ['Play Store','com.android.vending'],
+  ['TikTok','com.zhiliaoapp.musically'],
+  ['Instagram','com.instagram.android'],
+];
+
+function renderRapidos() {
+  $('rapidos').innerHTML = RAPIDOS.map(([nome,pkg]) => {
+    const instalado = apps.some(a => a.pkg === pkg);
+    const on = blocked.has(pkg);
+    return `<button class="chip ${on?'on':''}" data-pkg="${pkg}" ${instalado?'':'style="opacity:.45"'}>
+      ${on?'🚫':''} ${nome}</button>`;
+  }).join('');
+  $('rapidos').querySelectorAll('.chip').forEach(c => c.onclick = () => alternar(c.dataset.pkg));
+}
+
+function renderApps() {
+  $('apps').innerHTML = apps.map(a => `
+    <div class="row">
+      <div class="app">
+        <div><b>${a.nome}</b><span>${a.pkg}</span></div>
+      </div>
+      <label class="sw"><input type="checkbox" data-pkg="${a.pkg}" ${blocked.has(a.pkg)?'':'checked'}><span></span></label>
+    </div>`).join('') || '<div class="dim">Nenhum app reportado ainda.</div>';
+  $('apps').querySelectorAll('input[type=checkbox]').forEach(inp => {
+    inp.onchange = () => alternar(inp.dataset.pkg, inp.checked);
+  });
+}
+
+function alternar(pkg, liberado) {
+  if (liberado === undefined) liberado = blocked.has(pkg);
+  if (liberado) blocked.delete(pkg); else blocked.add(pkg);
+  renderRapidos(); renderApps();
+}
+
+async function salvar() {
+  if (!atual) return;
+  const body = {
+    device_id: atual.id,
+    blocked: [...blocked],
+    lock_reset: $('lockReset').checked,
+    lock_accounts: $('lockAcc').checked,
+    lock_install: $('lockInst').checked,
+    lock_uninstall: $('lockUni').checked,
+    updated_at: new Date().toISOString()
+  };
+  try {
+    await api('kg_policy?on_conflict=device_id', {
+      method: 'POST',
+      headers: { ...headers(), Prefer: 'resolution=merge-duplicates' },
+      body: JSON.stringify(body)
+    });
+    toast('Aplicado — chega no aparelho em até 15 min');
+  } catch (e) { toast('Erro ao salvar'); console.error(e); }
+}
+
+function iniciar() {
+  const c = cfg();
+  if (!c.url || !c.key) {
+    $('setup').hidden = false;
+    $('inUrl').value = c.url; $('inKey').value = c.key;
+    return;
+  }
+  $('setup').hidden = true;
+  carregarAparelhos();
+}
+
+$('btnSaveCfg').onclick = () => {
+  localStorage.setItem('sb_url', $('inUrl').value.trim().replace(/\/$/, ''));
+  localStorage.setItem('sb_key', $('inKey').value.trim());
+  $('setup').hidden = true;
+  carregarAparelhos();
+};
+$('btnSync').onclick = carregarAparelhos;
+$('btnSave').onclick = salvar;
+setInterval(() => { if (cfg().url) carregarAparelhos(); }, 60000);
+iniciar();
+</script>
+</body>
+</html>
