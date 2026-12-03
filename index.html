@@ -38,6 +38,7 @@
   .chip{font-size:13px;padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:#0f141a}
   .chip.on{border-color:var(--no);color:#ffb3ae}
   input[type=text],input[type=password]{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:#0f141a;color:var(--txt);font:inherit}
+  [hidden]{display:none !important}
   .bar{position:sticky;bottom:0;background:rgba(13,17,23,.95);backdrop-filter:blur(12px);border-top:1px solid var(--line);
        padding:12px 16px calc(12px + env(safe-area-inset-bottom));display:flex;gap:10px}
   .bar button{flex:1}
@@ -111,7 +112,13 @@ function headers() {
 async function api(path, opts = {}) {
   const c = cfg();
   const r = await fetch(c.url + '/rest/v1/' + path, { headers: headers(), ...opts });
-  if (!r.ok) throw new Error(await r.text());
+  if (!r.ok) {
+    const txt = await r.text();
+    if (txt.includes('secret API key')) {
+      throw new Error('Use a chave PUBLISHABLE (sb_publishable_...), nunca a secret.');
+    }
+    throw new Error(txt);
+  }
   const txt = await r.text();
   return txt ? JSON.parse(txt) : null;
 }
@@ -130,7 +137,12 @@ async function carregarAparelhos() {
   try {
     devices = await api('kg_devices?select=*&order=last_seen.desc') || [];
     renderAparelhos();
-  } catch (e) { toast('Erro ao carregar'); console.error(e); }
+  } catch (e) {
+    toast(String(e.message || e).slice(0, 60));
+    $('setup').hidden = false;
+    $('inUrl').value = cfg().url; $('inKey').value = cfg().key;
+    console.error(e);
+  }
 }
 
 function renderAparelhos() {
